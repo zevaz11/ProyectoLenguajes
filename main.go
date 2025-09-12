@@ -151,13 +151,18 @@ func convertInstructionToStruct(instructionString string) {
 
 	partsOfInstruction := strings.SplitN(instructionString, " ", 2) //split the line by spaces but just in two parts
 	parametersOfInstruction := []any{}
-	if checkIfParameterIsList(partsOfInstruction[1]) {
-		parametersOfInstruction = append(parametersOfInstruction, parameterToList(partsOfInstruction[1]))
-	} else {
-		divisionOfParameters := strings.Split(partsOfInstruction[1], ",") // divide parameters by ","
 
-		for _, param := range divisionOfParameters {
-			detectTypeOfParameter(&parametersOfInstruction, param)
+	if len(partsOfInstruction) < 2 {
+		parametersOfInstruction = nil
+	} else{
+		if checkIfParameterIsList(partsOfInstruction[1]) {
+			parametersOfInstruction = append(parametersOfInstruction, parameterToList(partsOfInstruction[1]))
+		} else {
+			divisionOfParameters := strings.Split(partsOfInstruction[1], ",") // divide parameters by ","
+
+			for _, param := range divisionOfParameters {
+				detectTypeOfParameter(&parametersOfInstruction, param)
+			}
 		}
 	}
 
@@ -183,13 +188,10 @@ func chargeInstructions() {
 
 	scanner := bufio.NewScanner(data)
 
-	// numberOfLine := 0
 	for scanner.Scan() {
 		temporalInstruction := scanner.Text() //get the line as an string
 
 		convertInstructionToStruct(temporalInstruction)
-		// fmt.Printf("Línea %d: %s\n", numberOfLine, temporalInstruction)
-		// numberOfLine++
 	}
 
 }
@@ -197,6 +199,13 @@ func chargeInstructions() {
 func main() {
 	chargeInstructions()
 	for _, instr := range listOfInstructions {
-		fmt.Printf("Command: %s, Parameters: %v, Type: %T\n", instr.command, instr.parameters, instr.parameters[0])
+		if len(instr.parameters) > 0 {
+			fmt.Printf("Command: %s, Parameters: %v, Type: %T\n",
+				instr.command,
+				instr.parameters,
+				instr.parameters[0])
+		} else {
+			fmt.Printf("Command: %s, Parameters: none\n", instr.command)
+		}
 	}
 }
