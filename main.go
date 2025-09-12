@@ -51,6 +51,12 @@ func parameterToBool(parameter string) bool {
 	return false
 }
 
+func parameterToFloat(parameter string) float64 {
+	value, err := strconv.ParseFloat(parameter, 64)
+	checkError(err)
+	return value
+}
+
 func splitListElements(s string) []string {
 	elements := []string{}
 	start := 0
@@ -102,21 +108,21 @@ func detectTypeOfParameter(listOfParameters *[]any, parameter string) {
 
 	parameter = strings.TrimSpace(parameter) // Remove leading and trailing spaces
 
-	// entero
+	//int
 	if _, err := strconv.Atoi(parameter); err == nil {
 		temporalInt := parameterToInt(parameter)
 		*listOfParameters = append(*listOfParameters, temporalInt)
 		return
 	}
 
-	// char: un carácter entre comillas simples
+	//char
 	if strings.HasPrefix(parameter, "'") && strings.HasSuffix(parameter, "'") && len([]rune(parameter)) == 3 {
 		temporalChar := parameterToChar(parameter)
 		*listOfParameters = append(*listOfParameters, temporalChar)
 		return
 	}
 
-	// string (comillas simples)
+	//string
 	if strings.HasPrefix(parameter, "'") && strings.HasSuffix(parameter, "'") {
 		temporalString := parameterToString(parameter)
 		*listOfParameters = append(*listOfParameters, temporalString)
@@ -129,6 +135,13 @@ func detectTypeOfParameter(listOfParameters *[]any, parameter string) {
 	if parameter == "TRUE" || parameter == "FALSE" {
 		temporalBool := parameterToBool(parameter)
 		*listOfParameters = append(*listOfParameters, temporalBool)
+		return
+	}
+
+	//float
+	if _, err := strconv.ParseFloat(parameter, 64); err == nil {
+		temporalFloat := parameterToFloat(parameter)
+		*listOfParameters = append(*listOfParameters, temporalFloat)
 		return
 	}
 
