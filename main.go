@@ -4,14 +4,13 @@ import (
 	"bufio"
 	"fmt"
 	"os"
-	"strings"
 	"strconv"
+	"strings"
 )
 
 type instruction struct {
-	lineNumber int
 	command    string
-	parameters []string
+	parameters []any
 }
 
 type variable struct {
@@ -30,24 +29,135 @@ func checkError(e error) {
 	}
 }
 
-func convertInstructionToStruct(instructionString string){
-
-	partsOfInstruction := strings.Fields(instructionString) //split the line by spaces
-	lineNumberTemporal, err := strconv.Atoi(partsOfInstruction[0])
+func parameterToInt(parameter string) int {
+	value, err := strconv.Atoi(parameter)
 	checkError(err)
+	return value
+}
 
-	structOfInstruction := instruction{
-		lineNumber: lineNumberTemporal,
-		command:    partsOfInstruction[1],
-		parameters: partsOfInstruction[2:],
+func parameterToString(parameter string) string {
+	return strings.Trim(parameter, "'") //Remove single quotes
+}
+
+func parameterToChar(parameter string) rune {
+	temporalChar := rune(parameter[1])
+	return temporalChar
+}
+
+func parameterToBool(parameter string) bool {
+	if parameter == "TRUE" {
+		return true
+	}
+	return false
+}
+
+func splitListElements(s string) []string {
+	elements := []string{}
+	start := 0
+	depth := 0
+
+	for i, ch := range s {
+		switch ch {
+		case '[':
+			depth++
+		case ']':
+			depth--
+		case ',':
+			if depth == 0 {
+				elements = append(elements, strings.TrimSpace(s[start:i]))
+				start = i + 1
+			}
+		}
 	}
 
+	// último elemento
+	elements = append(elements, strings.TrimSpace(s[start:]))
+	return elements
+}
+
+func parameterToList(parameter string) []any {
+	listWithoutSquares := parameter[1 : len(parameter)-1]
+	elementsOfList := splitListElements(listWithoutSquares)
+
+	newList := []any{}
+	for _, element := range elementsOfList {
+		if strings.HasPrefix(element, "[") && strings.HasSuffix(element, "]") {
+			newList = append(newList, parameterToList(element))
+		} else {
+			detectTypeOfParameter(&newList, element)
+		}
+	}
+
+	return newList
+}
+
+func checkIfParameterIsList(parameter string) bool {
+	if strings.HasPrefix(parameter, "[") && strings.HasSuffix(parameter, "]") {
+		return true
+	}
+	return false
+}
+
+func detectTypeOfParameter(listOfParameters *[]any, parameter string) {
+
+	parameter = strings.TrimSpace(parameter) // Remove leading and trailing spaces
+
+	// entero
+	if _, err := strconv.Atoi(parameter); err == nil {
+		temporalInt := parameterToInt(parameter)
+		*listOfParameters = append(*listOfParameters, temporalInt)
+		return
+	}
+
+	// char: un carácter entre comillas simples
+	if strings.HasPrefix(parameter, "'") && strings.HasSuffix(parameter, "'") && len([]rune(parameter)) == 3 {
+		temporalChar := parameterToChar(parameter)
+		*listOfParameters = append(*listOfParameters, temporalChar)
+		return
+	}
+
+	// string (comillas simples)
+	if strings.HasPrefix(parameter, "'") && strings.HasSuffix(parameter, "'") {
+		temporalString := parameterToString(parameter)
+		*listOfParameters = append(*listOfParameters, temporalString)
+		return
+	}
+
+	//boolean
+	parameter = strings.ToUpper(parameter)
+
+	if parameter == "TRUE" || parameter == "FALSE" {
+		temporalBool := parameterToBool(parameter)
+		*listOfParameters = append(*listOfParameters, temporalBool)
+		return
+	}
+
+}
+
+func convertInstructionToStruct(instructionString string) {
+
+	partsOfInstruction := strings.SplitN(instructionString, " ", 2) //split the line by spaces but just in two parts
+	parametersOfInstruction := []any{}
+	if checkIfParameterIsList(partsOfInstruction[1]) {
+		parametersOfInstruction = append(parametersOfInstruction, parameterToList(partsOfInstruction[1]))
+	} else {
+		divisionOfParameters := strings.Split(partsOfInstruction[1], ",") // divide parameters by ","
+
+		for _, param := range divisionOfParameters {
+			detectTypeOfParameter(&parametersOfInstruction, param)
+		}
+	}
+
+	structOfInstruction := instruction{
+		command:    partsOfInstruction[0],
+		parameters: parametersOfInstruction,
+	}
 	appendInstructionToSlice(structOfInstruction)
 }
 
 // Method to append an instruction to the listOfInstructions
 func appendInstructionToSlice(newInstruction instruction) {
-	
+
 	listOfInstructions = append(listOfInstructions, newInstruction)
 }
 
@@ -62,8 +172,8 @@ func chargeInstructions() {
 
 	// numberOfLine := 0
 	for scanner.Scan() {
-		temporalInstruction := scanner.Text()                     //get the line as an string
-		
+		temporalInstruction := scanner.Text() //get the line as an string
+
 		convertInstructionToStruct(temporalInstruction)
 		// fmt.Printf("Línea %d: %s\n", numberOfLine, temporalInstruction)
 		// numberOfLine++
@@ -73,5 +183,7 @@ func chargeInstructions() {
 
 func main() {
 	chargeInstructions()
-	fmt.Println(listOfInstructions)
+	for _, instr := range listOfInstructions {
+		fmt.Printf("Command: %s, Parameters: %v, Type: %T\n", instr.command, instr.parameters, instr.parameters[0])
+	}
 }
